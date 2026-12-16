@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Template version: 3.0 on 11/19/26
+# Template version: 3.1 on 12/16/26
 
 ## Description
 # this script runs LAMMPS with the input file in the current folder, using MPI
@@ -16,6 +16,7 @@ centerer=$ARS/centerAtomDump.py
 inFile=lammps.in
 nthread=0
 ntask=1
+centering=1
 center_args="--center com --unwrap"
 center_every=60 # seconds
 
@@ -59,7 +60,9 @@ while kill -0 $lammps_pid 2>/dev/null; do
 	kill -0 $lammps_pid 2>/dev/null || break
 
 	# center silently, ignoring errors
-	python $centerer trajectory.dat $center_args --hush > /dev/null 2>&1 || true
+	if [ $centering -gt 0 ]; then
+		python $centerer trajectory.dat $center_args --hush > /dev/null 2>&1 || true
+	fi
 done
 
 ### get lammps exit status
@@ -68,7 +71,9 @@ wait $lammps_pid || lammps_status=$?
 echo ""
 
 ### final centering, heeding errors
-python $centerer trajectory.dat $center_args || true
+if [ $centering -gt 0 ]; then
+	python $centerer trajectory.dat $center_args || true
+fi
 
 ### wrap things up
 END_EPOCH=$(date +%s)

@@ -22,12 +22,13 @@ base_types = {'A':1, 'C':2, 'G':3, 'T':4}
 def main():
 
 	### get arguments
-	parser = argparse.ArgumentParser()
+	parser = argparse.ArgumentParser(formatter_class=ars.ColorHelpFormatter)
 	parser.add_argument('cadFile',type=str)
 	parser.add_argument('lattice',type=str,nargs='?',default=None)
 	parser.add_argument('--seed',type=int,default=42)
 	parser.add_argument('--center',action='store_true')
 	parser.add_argument('--lammps',action='store_true')
+	parser.add_argument('--nuc',type=str.upper,default=None,choices=['A','C','G','T'])
 	args = parser.parse_args()
 
 	### determine lattice
@@ -65,6 +66,10 @@ def main():
 
 	### read caDNAno file
 	topology, seq, occupancy_scaf, occupancy_stap, vstrand_ijs = parseCaDNAno(args.cadFile)
+
+	### set every nucleotide
+	if args.nuc is not None:
+		seq = [args.nuc]*len(seq)
 
 	### set positions
 	r, axes, dbox = setPositions(occupancy_scaf, occupancy_stap, vstrand_ijs, geo)

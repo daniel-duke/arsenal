@@ -13,6 +13,7 @@ from scipy.special import logsumexp
 from scipy.interpolate import interp1d
 from scipy.ndimage import gaussian_filter1d
 import subprocess
+import argparse
 import shutil
 import pickle
 import os
@@ -3610,7 +3611,7 @@ def quatsToAxes(quats):
 	axes = np.zeros((nstep,npoint,3,3))
 
 	### calculations
-	ars.initStatusBar("Calculating axes")
+	ars.initStatusBar("Computing axes")
 	for i in range(nstep):
 		for j in range(npoint):
 			axes[i,j] = ars.quatToAxes(quats[i,j])
@@ -3704,7 +3705,7 @@ def splitNucleotides(points, axes, bonds, props=None, types=None, radii_other=No
 	points_split[:,npoint:] = points[:,nts] + ars.ox2nm*(0.4*axes[:,nts,0])
 
 	### calculate orientation data
-	ars.initStatusBar("Calculating quaternions")
+	ars.initStatusBar("Computing quaternions")
 	for i in range(nstep):
 		for k,j in enumerate(nts):
 			quats[i,npoint+k] = ars.axesToQuat(axes[i,j])
@@ -3933,7 +3934,7 @@ def calcSEMautocorr(A, hush=False):
 	tau = ars.calcCorrTime(A, hush)
 	tau_int = 1 + 2*tau
 	Neff = len(A)/tau_int
-	return np.std(A) / np.sqrt(Neff)
+	return np.nanstd(A) / np.sqrt(Neff)
 
 
 ### calculate correlation time
@@ -4406,3 +4407,43 @@ def isarray(x, includeTuple=True):
 		return True
 	return False
 
+
+################################################################################
+### Command Line
+
+### argparse help formatter with color (python 3.14+ already has color built in)
+class ColorHelpFormatter(argparse.HelpFormatter):
+
+	### color codes
+	c_heading = "\033[1;34m"
+	c_prog = "\033[1;35m"
+	c_flag = "\033[36m"
+	c_meta = "\033[33m"
+	c_end = "\033[0m"
+
+	### color the finished help text, so the column alignment is not affected
+	def format_help(self):
+		text = super().format_help()
+
+		### skip if python colors natively or if color is not appropriate
+		if sys.version_info >= (3,14): return text
+		if not sys.stdout.isatty() or 'NO_COLOR' in os.environ or os.environ.get('TERM') == 'dumb': return text
+
+		### section headings and usage
+		text = re.sub(r'^(usage:)', self.c_heading + r'\1' + self.c_end, text, flags=re.M)
+		text = re.sub(r'^([A-Za-z][A-Za-z ]*:)$', self.c_heading + r'\1' + self.c_end, text, flags=re.M)
+
+		### program name (in usage only)
+		text = re.sub(r'(?<=usage:\x1b\[0m )' + re.escape(self._prog), self.c_prog + self._prog + self.c_end, text, count=1)
+
+		### flags, followed by their metavars if present
+		flag = r'(?<![\w-])(-{1,2}[A-Za-z][\w-]*)'
+		meta = r'(?: (\{[^}\s]*\}|[A-Z][A-Z0-9_]*)(?![\w]))?'
+		def colorFlag(m):
+			out = self.c_flag + m.group(1) + self.c_end
+			if m.group(2): out += ' ' + self.c_meta + m.group(2) + self.c_end
+			return out
+		text = re.sub(flag + meta, colorFlag, text)
+
+		### result
+		return text

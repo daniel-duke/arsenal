@@ -20,6 +20,10 @@ energy_file = energy.dat
 print_conf_interval = 1E3
 print_energy_every  = 1E3
 
+## RELAXATION
+max_backbone_force = 5
+max_backbone_force_far = 10
+
 ## RARELY CHANGED
 backend = CPU
 interaction_type = DNA2

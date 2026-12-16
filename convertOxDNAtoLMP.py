@@ -32,9 +32,10 @@ base_types = {'A':1, 'C':2, 'G':3, 'T':4}
 def main():
 
 	### get arguments
-	parser = argparse.ArgumentParser()
+	parser = argparse.ArgumentParser(formatter_class=ars.ColorHelpFormatter)
 	parser.add_argument('topFile',	type=str,	help="name of topology file")
 	parser.add_argument('datFile',	type=str,	help="name of configuration file")
+	parser.add_argument('--nuc',	type=str.upper, default=None, choices=['A','C','G','T'], help="set every nucleotide to this base")
 	args = parser.parse_args()
 
 	### read topology and configuration
@@ -48,6 +49,10 @@ def main():
 	if len(r) != nba_total:
 		print("Error: Topology and configuration files contain different numbers of bases.\n")
 		sys.exit(1)
+
+	### set every nucleotide
+	if args.nuc is not None:
+		bases = [args.nuc]*nba_total
 
 	### set per-nucleotide properties
 	types = np.array([ base_types[b] for b in bases ])

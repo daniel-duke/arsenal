@@ -21,6 +21,10 @@ energy_file = energy.dat
 print_conf_interval = 1E5
 print_energy_every  = 1E5
 
+## RELAXATION
+max_backbone_force = 5
+max_backbone_force_far = 10
+
 ## COMPUTING OPTIONS
 backend = CUDA
 backend_precision = mixed
